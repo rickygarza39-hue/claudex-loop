@@ -34,9 +34,11 @@ func _initialize() -> void:
 	cam.far = 130
 	root3d.add_child(cam)
 	flash = SpotLight3D.new()
-	flash.spot_range = 24
-	flash.spot_angle = 30
-	flash.light_energy = 2.2
+	# matches the survivor's flashlight in player_controller.gd
+	flash.spot_range = 30
+	flash.spot_angle = 34
+	flash.spot_angle_attenuation = 0.6
+	flash.light_energy = 3.0
 	flash.light_color = Color(1.0, 0.95, 0.85)
 	flash.shadow_enabled = true
 	cam.add_child(flash)

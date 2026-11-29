@@ -45,17 +45,17 @@ func setup(match_ref: Match) -> void:
 	add_child(cam)
 	cam.current = true
 	flashlight = SpotLight3D.new()
-	flashlight.spot_range = 26.0
-	flashlight.spot_angle = 28.0
-	flashlight.spot_angle_attenuation = 0.8
-	flashlight.light_energy = 2.4
+	flashlight.spot_range = 30.0
+	flashlight.spot_angle = 34.0
+	flashlight.spot_angle_attenuation = 0.6
+	flashlight.light_energy = 3.0
 	flashlight.light_color = Color(1.0, 0.95, 0.84)
 	flashlight.shadow_enabled = true
 	flashlight.position = Vector3(0.18, -0.15, 0)
 	cam.add_child(flashlight)
 	fill_light = OmniLight3D.new()
-	fill_light.omni_range = 4.0
-	fill_light.light_energy = 0.25
+	fill_light.omni_range = 6.0
+	fill_light.light_energy = 0.4
 	fill_light.light_color = Color(0.9, 0.9, 1.0)
 	cam.add_child(fill_light)
 	ghost = MeshInstance3D.new()
@@ -89,18 +89,20 @@ func _apply_side_look() -> void:
 		return
 	var killer := actor is Killer
 	flashlight.visible = not killer and flash_on
-	fill_light.light_energy = 0.25
+	fill_light.light_energy = 0.4
 	var env := mt.view.env
 	if killer:
 		# killers see in the dark, through a red haze
 		env.ambient_light_color = Color(0.75, 0.32, 0.28)
+		mt.view.ambient_base = 0.55
 		env.ambient_light_energy = 0.55
 		env.fog_light_color = Color(0.22, 0.08, 0.07)
 		fill_light.light_energy = 0.0
 	else:
-		env.ambient_light_color = Color(0.32, 0.38, 0.42)
-		env.ambient_light_energy = 0.11
-		env.fog_light_color = Color(0.1, 0.12, 0.11)
+		mt.view.ambient_base = WorldView.SURV_AMBIENT
+		env.ambient_light_color = WorldView.SURV_AMBIENT_COLOR
+		env.ambient_light_energy = WorldView.SURV_AMBIENT
+		env.fog_light_color = WorldView.SURV_FOG_COLOR
 
 
 ## Third person only for survivors, and never while hiding in a locker.
