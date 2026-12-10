@@ -70,6 +70,23 @@ func setup(match_ref: Match) -> void:
 	ghost.visible = false
 	mt.add_child(ghost)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if TouchControls.wanted():
+		add_child(TouchControls.new(self))
+
+
+## Look from a touch drag (TouchControls); `d` is already scaled to radians.
+func touch_look(d: Vector2) -> void:
+	if ui_block:
+		return
+	yaw -= d.x
+	var inv := -1.0 if Game.invert_y else 1.0
+	pitch = clampf(pitch - d.y * inv, deg_to_rad(-85), deg_to_rad(85))
+
+
+## Step to the next tool from the touch "Tool" button (phones have no number keys).
+func touch_next_tool() -> void:
+	if not ui_block:
+		tool = (tool + 1) % 5
 
 
 func possess(a: Actor) -> void:

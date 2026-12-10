@@ -12,6 +12,9 @@ const MODEL_DIR := "res://assets/models/"
 # slot -> [target size in metres (height unless noted), description]
 const SLOTS := {
 	"survivor": [1.75, "Survivor, feet at origin, facing -Z"],
+	"survivor_engineer": [1.75, "Engineer survivor (used instead of `survivor` for that role)"],
+	"survivor_medic": [1.75, "Medic survivor (used instead of `survivor` for that role)"],
+	"survivor_trapper": [1.75, "Trapper survivor (used instead of `survivor` for that role)"],
 	"killer_tracker": [1.95, "Tracker killer: lean, hunched, clawed"],
 	"killer_brute": [2.55, "Brute killer: huge tank"],
 	"killer_lurker": [2.2, "Lurker killer: tall, thin, long neck"],
@@ -53,7 +56,7 @@ const SLOTS := {
 	"lantern_post": [2.9, "Lantern on a post"],
 	"wall_lantern": [0.4, "Wall-mounted lantern"],
 	"mine_frame": [4.0, "Timber frame at a mine entrance"],
-	"watchtower_top": [4.0, "Watchtower cabin on stilts"],
+	"watchtower_top": [5.4, "Watchtower cabin on stilts, standing on the tower building's roof (see LIFT)"],
 	"nest": [2.0, "The Nest: amber heart of the infection"],
 	"crate": [1.0, "Wooden crate"],
 	# map props: crate/barrel tiles and boulders pick one of these at random
@@ -91,6 +94,20 @@ const CLUTTER := {
 	Defs.Z.HIGH: ["decor_toolbox", "decor_propane"],
 }
 
+## Extra turn (radians, around Y) for imported models that don't face -Z.
+## These were made in Forge Studios, whose models face +Z.
+const YAW := {
+	"killer_tracker": PI, "killer_brute": PI, "killer_lurker": PI, "killer_foreman": PI,
+	"killer_hollow": PI, "killer_furnace": PI, "killer_tally": PI, "killer_choir": PI,
+	"survivor_engineer": PI, "survivor_medic": PI, "survivor_trapper": PI, "elite": PI, "husk": PI,
+	"mine_frame": PI, "watchtower_top": PI, "telegraph_pole": PI, "wall_lantern": 0.0, "helicopter": -PI * 0.5,
+	"nest": PI, "shop_terminal": PI, "station_antenna": PI, "station_transmitter": PI, "station_base": PI,
+}
+## Height above the placement point for an imported model's lowest point.
+## The watchtower top stands on the roof of the tower building.
+const LIFT := {"watchtower_top": 3.6}
+const ROLE_SLOTS := ["survivor_engineer", "survivor_medic", "survivor_trapper"]
+
 static var _mesh_cache := {}
 static var _file_cache := {}
 
@@ -114,6 +131,10 @@ static func _find_file(slot: String) -> String:
 
 ## Returns a new Node3D for the slot. `opts` can carry colours etc. for placeholders.
 static func make(slot: String, opts: Dictionary = {}) -> Node3D:
+	# a survivor of a known role uses that role's model when there is one
+	var role: int = opts.get("role", -1)
+	if slot == "survivor" and role >= 0 and role < ROLE_SLOTS.size() and has_external(ROLE_SLOTS[role]):
+		slot = ROLE_SLOTS[role]
 	var path := _find_file(slot)
 	if path != "":
 		var ext := _load_external(path, slot)
@@ -135,7 +156,14 @@ static func _load_external(path: String, slot: String) -> Node3D:
 		return null
 	var holder := Node3D.new()
 	holder.name = "External_" + slot
-	holder.add_child(node)
+	# Forge Studios (TRELLIS) exports face +Z; the game's forward is -Z. Turning a child
+	# keeps the centring below valid, since it is done around the vertical axis.
+	var turn := Node3D.new()
+	turn.name = "Facing"
+	turn.rotation.y = YAW.get(slot, 0.0)
+	turn.position.y = LIFT.get(slot, 0.0)
+	holder.add_child(turn)
+	turn.add_child(node)
 	var aabb := _aabb_of(node, Transform3D.IDENTITY)
 	if aabb.size.y > 0.001:
 		var target: float = SLOTS.get(slot, [1.0, ""])[0]

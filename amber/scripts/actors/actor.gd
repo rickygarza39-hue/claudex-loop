@@ -54,6 +54,7 @@ var rig := {}
 var anim_player: AnimationPlayer = null   # set when an imported model brings its own clips
 var anim_clips := {}                      # lower-case clip name -> clip
 var anim_cur := ""
+var run_only_clip := ""                   # the only clip of a model that has just one (Forge auto-rig)
 const RIG_JOINTS := ["Hips", "LegL", "LegR", "ShinL", "ShinR", "FootL", "FootR", "Torso", "Neck", "Head",
 	"ArmL", "ArmR", "ForearmL", "ForearmR", "HandL", "HandR"]
 ## Which clip names an imported model may use for each state (first match wins).
@@ -116,7 +117,21 @@ func attach_model(n: Node3D) -> void:
 	anim_clips.clear()
 	if anim_player != null:
 		for clip in anim_player.get_animation_list():
+			if String(clip) == "RESET":
+				continue
 			anim_clips[String(clip).to_lower()] = clip
+		# Forge's auto-rig gives one run cycle with a Mixamo-style name
+		# ("Armature|mixamo.com|Layer0..."). If no clip has a name we know, use the
+		# first one for every state: full speed when moving, a slow sway when still.
+		run_only_clip = ""
+		var known := false
+		for names in CLIP_NAMES.values():
+			for nm in names:
+				for have in anim_clips:
+					if have == nm or have.contains(nm):
+						known = true
+		if not known and not anim_clips.is_empty():
+			run_only_clip = anim_clips.values()[0]
 
 
 # ------------------------------------------------------------------------------
@@ -492,6 +507,16 @@ func anim_state(speed_frac: float) -> String:
 
 
 func _play_clip(state: String, speed_frac: float) -> void:
+	if run_only_clip != "":
+		if anim_cur != run_only_clip:
+			anim_cur = run_only_clip
+			var ra := anim_player.get_animation(run_only_clip)
+			if ra != null:
+				ra.loop_mode = Animation.LOOP_LINEAR
+			anim_player.play(run_only_clip, 0.2)
+		var moving := state in ["walk", "run", "crouch", "crawl", "squeeze", "attack"]
+		anim_player.speed_scale = clampf(speed_frac * 1.1, 0.45, 1.6) if moving else 0.08
+		return
 	var clip := ""
 	for nm in CLIP_NAMES.get(state, []):
 		for have in anim_clips:

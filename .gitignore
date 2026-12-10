@@ -1,3 +1,6 @@
 __pycache__/
 *.py[cod]
 .venv/
+
+# Game exports (the web build has a 110 MB file, over GitHub's 100 MB limit). Added 2026-12-09.
+build/

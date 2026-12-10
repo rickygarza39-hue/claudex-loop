@@ -208,6 +208,9 @@ func _setup_input() -> void:
 	for pair in [["primary", MOUSE_BUTTON_LEFT], ["alt", MOUSE_BUTTON_RIGHT]]:
 		if not InputMap.has_action(pair[0]):
 			InputMap.add_action(pair[0])
+		# on a touch screen every tap is also a mouse click: leave attacks to the on-screen buttons
+		if TouchControls.wanted():
+			continue
 		var mb := InputEventMouseButton.new()
 		mb.button_index = pair[1]
 		InputMap.action_add_event(pair[0], mb)

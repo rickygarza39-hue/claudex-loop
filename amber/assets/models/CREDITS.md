@@ -35,5 +35,9 @@ for large props, 512 px for small ones) and packed into single `.glb` files.
 | decor_trash_can | metal_trash_can |
 | decor_bed | old_bed_frame |
 
+The killers, survivors, infected, and the mining town set pieces (mine frame,
+watchtower, telegraph pole, wall lantern, helicopter, nest, supply terminal, radio
+station) were generated in Forge Studios; see `FORGE.md`.
+
 Replace any of them by dropping your own export (for example from Forge Studio)
 with the same file name.
