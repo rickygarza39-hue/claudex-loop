@@ -13,6 +13,14 @@ var env: Environment
 var moon: DirectionalLight3D
 var world_env: WorldEnvironment
 var blackout := 0.0        # 0..1 blend for the Blackout event
+var ambient_base := SURV_AMBIENT  # the player controller swaps this for the killer's view
+var moon_base := 0.45
+
+# Survivor look: a cold moonlit night. Dark enough to be scary, but shapes, walls,
+# doorways and figures still read in the shadows instead of crushing to black.
+const SURV_AMBIENT := 0.38
+const SURV_AMBIENT_COLOR := Color(0.36, 0.42, 0.52)
+const SURV_FOG_COLOR := Color(0.07, 0.085, 0.1)
 var _time := 0.0
 var _prim := {}            # primitive meshes for props
 
@@ -47,30 +55,37 @@ func _environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.015, 0.02, 0.022)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.32, 0.38, 0.42)
-	env.ambient_light_energy = 0.11
+	env.ambient_light_color = SURV_AMBIENT_COLOR
+	env.ambient_light_energy = SURV_AMBIENT
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.1
+	env.tonemap_exposure = 1.3
+	env.tonemap_white = 6.0
+	# fog is thinner and darker blue-grey: distance still fades out, but nearby
+	# silhouettes stand out against it instead of drowning in a flat green haze
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.1, 0.12, 0.11)
+	env.fog_light_color = SURV_FOG_COLOR
 	env.fog_light_energy = 1.0
-	env.fog_density = 0.045
+	env.fog_density = 0.028
 	env.fog_sky_affect = 1.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.9
-	env.glow_strength = 1.0
-	env.glow_bloom = 0.08
-	env.glow_hdr_threshold = 0.9
+	env.glow_intensity = 0.6
+	env.glow_strength = 0.9
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.1
+	# a touch of contrast so lit areas and dark corners stay distinct
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 0.95
 	if RenderingServer.get_current_rendering_method() == "forward_plus":
 		env.volumetric_fog_enabled = true
-		env.volumetric_fog_density = 0.035
-		env.volumetric_fog_albedo = Color(0.55, 0.6, 0.55)
-		env.fog_density = 0.02
+		env.volumetric_fog_density = 0.022
+		env.volumetric_fog_albedo = Color(0.55, 0.6, 0.65)
+		env.fog_density = 0.012
 	world_env.environment = env
 	add_child(world_env)
 	moon = DirectionalLight3D.new()
-	moon.light_color = Color(0.55, 0.62, 0.8)
-	moon.light_energy = 0.22
+	moon.light_color = Color(0.6, 0.68, 0.88)
+	moon.light_energy = moon_base
 	moon.rotation = Vector3(deg_to_rad(-58), deg_to_rad(35), 0)
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 60.0
@@ -85,8 +100,8 @@ func set_blackout(v: float) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	var dim := 1.0 - blackout * 0.92
-	moon.light_energy = 0.22 * (1.0 - blackout * 0.8)
-	env.ambient_light_energy = 0.11 * (1.0 - blackout * 0.7)
+	moon.light_energy = moon_base * (1.0 - blackout * 0.8)
+	env.ambient_light_energy = ambient_base * (1.0 - blackout * 0.7)
 	for l in light_list:
 		var node: OmniLight3D = l["node"]
 		var base: float = l["base"]
@@ -509,32 +524,32 @@ func _lights() -> void:
 		match kind:
 			"lantern":
 				o.light_color = Color(1.0, 0.72, 0.42)
-				o.omni_range = 9.0
-				base = 1.6
+				o.omni_range = 11.0
+				base = 1.9
 			"mine":
 				o.light_color = Color(1.0, 0.65, 0.35)
-				o.omni_range = 7.0
-				base = 1.1
+				o.omni_range = 8.5
+				base = 1.4
 			"tower":
 				o.light_color = Color(1.0, 0.8, 0.5)
-				o.omni_range = 12.0
-				base = 1.6
+				o.omni_range = 14.0
+				base = 1.9
 			"emergency":
 				o.light_color = Color(1.0, 0.12, 0.08)
 				o.omni_range = 8.0
 				base = 1.5
 			"amber":
 				o.light_color = Defs.AMBER
-				o.omni_range = 6.5
-				base = 1.4
+				o.omni_range = 7.0
+				base = 1.2
 			"nest":
 				o.light_color = Defs.AMBER
 				o.omni_range = 14.0
 				base = 3.0
 			"cell":
 				o.light_color = Color(0.75, 0.85, 1.0)
-				o.omni_range = 5.0
-				base = 0.7
+				o.omni_range = 6.0
+				base = 1.0
 		o.omni_attenuation = 1.4
 		o.light_energy = base
 		o.shadow_enabled = false
